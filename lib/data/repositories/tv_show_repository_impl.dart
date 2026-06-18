@@ -1,0 +1,50 @@
+import 'dart:io';
+
+import 'package:dartz/dartz.dart';
+import 'package:ditonton/common/exception.dart';
+import 'package:ditonton/common/failure.dart';
+import 'package:ditonton/data/datasources/tv_show_remote_data_source.dart';
+import 'package:ditonton/domain/entities/tv.dart';
+import 'package:ditonton/domain/repositories/tv_show_repository.dart';
+
+class TvShowRepositoryImpl implements TvShowRepository {
+  final TvShowRemoteDataSource remoteDataSource;
+
+  TvShowRepositoryImpl({required this.remoteDataSource});
+
+  @override
+  Future<Either<Failure, List<Tv>>> getPopularTvShow() async {
+    try {
+      final result = await remoteDataSource.getPopularTvShow();
+      return Right(result.map((model) => model.toEntity()).toList());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Tv>>> getNowPlayingTvShow() async {
+    try {
+      final result = await remoteDataSource.getNowPlayingTvShow();
+      return Right(result.map((model) => model.toEntity()).toList());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Tv>>> getTopRatedTvShow() async {
+    try {
+      final result = await remoteDataSource.getTopRatedTvShow();
+      return Right(result.map((model) => model.toEntity()).toList());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
+  }
+}
