@@ -23,6 +23,7 @@ import 'package:ditonton/presentation/provider/movie_detail_notifier.dart';
 import 'package:ditonton/presentation/provider/movie_list_notifier.dart';
 import 'package:ditonton/presentation/provider/movie_search_notifier.dart';
 import 'package:ditonton/presentation/provider/popular_movies_notifier.dart';
+import 'package:ditonton/presentation/provider/popular_tv_notifier.dart';
 import 'package:ditonton/presentation/provider/top_rated_movies_notifier.dart';
 import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
 import 'package:ditonton/presentation/provider/watchlist_movie_notifier.dart';
@@ -76,6 +77,11 @@ void init() {
         getTopRatedTv: locator(),
         getPopularTv: locator(),
       ));
+  locator.registerFactory(
+    () => PopularTvNotifier(
+      locator(),
+    ),
+  );
 
   // use case
   // Movie
