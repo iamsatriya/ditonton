@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PopularTvPage extends StatefulWidget {
+  static const ROUTE_NAME = '/popular-tv';
   const PopularTvPage({super.key});
 
   @override
@@ -16,7 +17,7 @@ class _PopularTvPageState extends State<PopularTvPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Popular Movies'),
+        title: Text('Popular TV Show'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
