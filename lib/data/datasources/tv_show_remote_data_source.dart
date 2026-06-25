@@ -1,16 +1,17 @@
 import 'dart:convert';
 
 import 'package:ditonton/common/exception.dart';
+import 'package:ditonton/data/models/tv_detail_model.dart';
 import 'package:ditonton/data/models/tv_model.dart';
 import 'package:ditonton/data/models/tv_response.dart';
-import 'package:ditonton/domain/entities/tv_detail.dart';
 import 'package:http/http.dart' as http;
 
 abstract class TvShowRemoteDataSource {
   Future<List<TvModel>> getNowPlayingTvShow();
   Future<List<TvModel>> getPopularTvShow();
   Future<List<TvModel>> getTopRatedTvShow();
-  Future<TvDetail> getTvShowDetail(int id);
+  Future<TvDetailModel> getTvShowDetail(int id);
+  Future<List<TvModel>> getRecommendationTvShow(int id);
 }
 
 class TvShowRemoteDataSourceImpl implements TvShowRemoteDataSource {
@@ -54,8 +55,23 @@ class TvShowRemoteDataSourceImpl implements TvShowRemoteDataSource {
   }
 
   @override
-  Future<TvDetail> getTvShowDetail(int id) {
-    // TODO: implement getTvShowDetail
-    throw UnimplementedError();
+  Future<TvDetailModel> getTvShowDetail(int id) async {
+    final response = await client.get(Uri.parse('$BASE_URL/tv/$id?$API_KEY'));
+    if (response.statusCode == 200) {
+      return TvDetailModel.fromJson(json.decode(response.body));
+    } else {
+      throw ServerException();
+    }
+  }
+
+  @override
+  Future<List<TvModel>> getRecommendationTvShow(int id) async {
+    final response = await client
+        .get(Uri.parse('$BASE_URL/tv/$id/recommendations?$API_KEY'));
+    if (response.statusCode == 200) {
+      return TvResponse.fromJson(json.decode(response.body)).tvList;
+    } else {
+      throw ServerException();
+    }
   }
 }

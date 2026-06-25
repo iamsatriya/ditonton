@@ -14,6 +14,14 @@ class TopRatedTvPage extends StatefulWidget {
 
 class _TopRatedTvPageState extends State<TopRatedTvPage> {
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<TopRatedTvNotifier>(context, listen: false)
+            .fetchTopRatedTvShow());
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(

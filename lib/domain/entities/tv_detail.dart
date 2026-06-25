@@ -8,72 +8,72 @@ import 'package:ditonton/domain/entities/spoken_language.dart';
 import 'package:equatable/equatable.dart';
 
 class TvDetail extends Equatable {
-  bool adult;
-  String backdropPath;
-  List<CreatedBy> createdBy;
-  List<int> episodeRunTime;
-  String firstAirDate;
-  List<Genre> genres;
-  String homepage;
-  int id;
-  bool inProduction;
-  List<String> languages;
-  String lastAirDate;
-  LastEpisodeToAir lastEpisodeToAir;
-  String name;
-  dynamic nextEpisodeToAir;
-  List<Network> networks;
-  int numberOfEpisodes;
-  int numberOfSeasons;
-  List<String> originCountry;
-  String originalLanguage;
-  String originalName;
-  String overview;
-  double popularity;
-  String posterPath;
-  List<Network> productionCompanies;
-  List<ProductionCountry> productionCountries;
-  List<Season> seasons;
-  List<SpokenLanguage> spokenLanguages;
-  String status;
-  String tagline;
-  String type;
-  double voteAverage;
-  int voteCount;
+  final bool? adult;
+  final String? backdropPath;
+  final List<CreatedBy>? createdBy;
+  final List<int>? episodeRunTime;
+  final String? firstAirDate;
+  final List<Genre>? genres;
+  final String? homepage;
+  final int? id;
+  final bool? inProduction;
+  final List<String>? languages;
+  final String? lastAirDate;
+  final LastEpisodeToAir? lastEpisodeToAir;
+  final String? name;
+  final dynamic nextEpisodeToAir;
+  final List<Network>? networks;
+  final int? numberOfEpisodes;
+  final int? numberOfSeasons;
+  final List<String>? originCountry;
+  final String? originalLanguage;
+  final String? originalName;
+  final String? overview;
+  final double? popularity;
+  final String? posterPath;
+  final List<Network>? productionCompanies;
+  final List<ProductionCountry>? productionCountries;
+  final List<Season>? seasons;
+  final List<SpokenLanguage>? spokenLanguages;
+  final String? status;
+  final String? tagline;
+  final String? type;
+  final double? voteAverage;
+  final int? voteCount;
 
   TvDetail({
-    required this.adult,
-    required this.backdropPath,
-    required this.createdBy,
-    required this.episodeRunTime,
-    required this.firstAirDate,
-    required this.genres,
-    required this.homepage,
-    required this.id,
-    required this.inProduction,
-    required this.languages,
-    required this.lastAirDate,
-    required this.lastEpisodeToAir,
-    required this.name,
-    required this.nextEpisodeToAir,
-    required this.networks,
-    required this.numberOfEpisodes,
-    required this.numberOfSeasons,
-    required this.originCountry,
-    required this.originalLanguage,
-    required this.originalName,
-    required this.overview,
-    required this.popularity,
-    required this.posterPath,
-    required this.productionCompanies,
-    required this.productionCountries,
-    required this.seasons,
-    required this.spokenLanguages,
-    required this.status,
-    required this.tagline,
-    required this.type,
-    required this.voteAverage,
-    required this.voteCount,
+    this.adult,
+    this.backdropPath,
+    this.createdBy,
+    this.episodeRunTime,
+    this.firstAirDate,
+    this.genres,
+    this.homepage,
+    this.id,
+    this.inProduction,
+    this.languages,
+    this.lastAirDate,
+    this.lastEpisodeToAir,
+    this.name,
+    this.nextEpisodeToAir,
+    this.networks,
+    this.numberOfEpisodes,
+    this.numberOfSeasons,
+    this.originCountry,
+    this.originalLanguage,
+    this.originalName,
+    this.overview,
+    this.popularity,
+    this.posterPath,
+    this.productionCompanies,
+    this.productionCountries,
+    this.seasons,
+    this.spokenLanguages,
+    this.status,
+    this.tagline,
+    this.type,
+    this.voteAverage,
+    this.voteCount,
   });
 
   @override
@@ -94,7 +94,7 @@ class TvDetail extends Equatable {
         nextEpisodeToAir,
         networks,
         numberOfEpisodes,
-        numberOfEpisodes,
+        numberOfSeasons,
         originCountry,
         originalLanguage,
         originalName,

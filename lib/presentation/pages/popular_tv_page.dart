@@ -14,6 +14,15 @@ class PopularTvPage extends StatefulWidget {
 
 class _PopularTvPageState extends State<PopularTvPage> {
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => Provider.of<PopularTvNotifier>(context, listen: false)
+          .fetchPopularTvShow(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(

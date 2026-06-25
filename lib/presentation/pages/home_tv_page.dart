@@ -1,7 +1,10 @@
 import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/presentation/pages/about_page.dart';
 import 'package:ditonton/presentation/pages/home_movie_page.dart';
+import 'package:ditonton/presentation/pages/now_playing_tv_page.dart';
+import 'package:ditonton/presentation/pages/popular_tv_page.dart';
 import 'package:ditonton/presentation/pages/search_page.dart';
+import 'package:ditonton/presentation/pages/top_rated_tv_page.dart';
 import 'package:ditonton/presentation/pages/watchlist_movies_page.dart';
 import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
 import 'package:ditonton/presentation/widgets/heading.dart';
@@ -97,7 +100,8 @@ class _HomeTvPageState extends State<HomeTvPage> {
               Heading(title: 'Tv Show'),
               SubHeading(
                 title: 'Popular',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, PopularTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.popularState;
@@ -113,7 +117,8 @@ class _HomeTvPageState extends State<HomeTvPage> {
               }),
               SubHeading(
                 title: 'Top Rated',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, TopRatedTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.topRatedState;
@@ -129,7 +134,8 @@ class _HomeTvPageState extends State<HomeTvPage> {
               }),
               SubHeading(
                 title: 'Now Playing',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, NowPlayingTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.nowPlayingState;

@@ -5,6 +5,7 @@ import 'package:ditonton/common/exception.dart';
 import 'package:ditonton/common/failure.dart';
 import 'package:ditonton/data/datasources/tv_show_remote_data_source.dart';
 import 'package:ditonton/domain/entities/tv.dart';
+import 'package:ditonton/domain/entities/tv_detail.dart';
 import 'package:ditonton/domain/repositories/tv_show_repository.dart';
 
 class TvShowRepositoryImpl implements TvShowRepository {
@@ -46,5 +47,17 @@ class TvShowRepositoryImpl implements TvShowRepository {
     } on SocketException {
       return Left(ConnectionFailure('Failed to connect to the network'));
     }
+  }
+
+  @override
+  Future<Either<Failure, TvDetail>> getDetailTvShow(int id) {
+    // TODO: implement getDetailTvShow
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Either<Failure, List<Tv>>> getRecommendationTvShow(int id) {
+    // TODO: implement getRecommendationTvShow
+    throw UnimplementedError();
   }
 }

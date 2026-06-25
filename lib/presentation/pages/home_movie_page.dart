@@ -2,8 +2,11 @@ import 'package:ditonton/common/constants.dart';
 import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/presentation/pages/about_page.dart';
 import 'package:ditonton/presentation/pages/home_tv_page.dart';
+import 'package:ditonton/presentation/pages/now_playing_tv_page.dart';
 import 'package:ditonton/presentation/pages/popular_movies_page.dart';
+import 'package:ditonton/presentation/pages/popular_tv_page.dart';
 import 'package:ditonton/presentation/pages/search_page.dart';
+import 'package:ditonton/presentation/pages/top_rated_tv_page.dart';
 import 'package:ditonton/presentation/pages/watchlist_movies_page.dart';
 import 'package:ditonton/presentation/provider/movie_list_notifier.dart';
 import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
@@ -138,7 +141,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
               Heading(title: 'Tv Show'),
               SubHeading(
                 title: 'Popular',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, PopularTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.popularState;
@@ -154,7 +158,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
               }),
               SubHeading(
                 title: 'Top Rated',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, TopRatedTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.topRatedState;
@@ -170,7 +175,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
               }),
               SubHeading(
                 title: 'Now Playing',
-                onTap: () {},
+                onTap: () =>
+                    Navigator.pushNamed(context, NowPlayingTvPage.ROUTE_NAME),
               ),
               Consumer<TvListNotifier>(builder: (context, data, child) {
                 final state = data.nowPlayingState;
