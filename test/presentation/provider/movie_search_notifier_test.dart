@@ -79,5 +79,18 @@ void main() {
       expect(provider.message, 'Server Failure');
       expect(listenerCallCount, 2);
     });
+
+    test('should reset search result when reset is called', () async {
+      // arrange
+      when(mockSearchMovies.execute(tQuery))
+          .thenAnswer((_) async => Right(tMovieList));
+      await provider.fetchMovieSearch(tQuery);
+      // act
+      await provider.resetMovieSearch();
+      // assert
+      expect(provider.state, RequestState.Empty);
+      expect(provider.searchResult, isEmpty);
+      expect(provider.message, '');
+    });
   });
 }

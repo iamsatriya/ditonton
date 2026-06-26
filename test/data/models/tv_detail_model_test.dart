@@ -230,5 +230,20 @@ void main() {
       // assert
       expect(entity, tTvDetail);
     });
+
+    test('should serialize to JSON and round-trip back to the same model',
+        () async {
+      // arrange
+      final Map<String, dynamic> jsonMap =
+          json.decode(readJson('dummy_data/tv_detail.json'));
+      final model = TvDetailModel.fromJson(jsonMap);
+      // act
+      final serialized = model.toJson();
+      final roundTripped =
+          TvDetailModel.fromJson(json.decode(json.encode(serialized)));
+      // assert
+      expect(serialized, isA<Map<String, dynamic>>());
+      expect(roundTripped, model);
+    });
   });
 }
