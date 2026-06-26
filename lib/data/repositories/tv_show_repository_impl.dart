@@ -50,14 +50,26 @@ class TvShowRepositoryImpl implements TvShowRepository {
   }
 
   @override
-  Future<Either<Failure, TvDetail>> getDetailTvShow(int id) {
-    // TODO: implement getDetailTvShow
-    throw UnimplementedError();
+  Future<Either<Failure, TvDetail>> getDetailTvShow(int id) async {
+    try {
+      final result = await remoteDataSource.getTvShowDetail(id);
+      return Right(result.toEntity());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
   }
 
   @override
-  Future<Either<Failure, List<Tv>>> getRecommendationTvShow(int id) {
-    // TODO: implement getRecommendationTvShow
-    throw UnimplementedError();
+  Future<Either<Failure, List<Tv>>> getRecommendationTvShow(int id) async {
+    try {
+      final result = await remoteDataSource.getRecommendationTvShow(id);
+      return Right(result.map((res) => res.toEntity()).toList());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
   }
 }
