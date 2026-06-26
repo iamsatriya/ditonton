@@ -10,4 +10,8 @@ abstract class TvShowRepository {
   Future<Either<Failure, TvDetail>> getDetailTvShow(int id);
   Future<Either<Failure, List<Tv>>> getRecommendationTvShow(int id);
   Future<Either<Failure, List<Tv>>> searchTvShow(String query);
+  Future<Either<Failure, String>> saveWatchlist(TvDetail tv);
+  Future<Either<Failure, String>> removeWatchlist(TvDetail tv);
+  Future<bool> isAddedToWatchlist(int id);
+  Future<Either<Failure, List<Tv>>> getWatchlistTvShow();
 }
