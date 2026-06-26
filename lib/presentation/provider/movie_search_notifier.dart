@@ -35,4 +35,11 @@ class MovieSearchNotifier extends ChangeNotifier {
       },
     );
   }
+
+  Future<void> resetMovieSearch() async {
+    _state = RequestState.Empty;
+    _searchResult = [];
+    _message = '';
+    notifyListeners();
+  }
 }

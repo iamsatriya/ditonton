@@ -12,6 +12,7 @@ abstract class TvShowRemoteDataSource {
   Future<List<TvModel>> getTopRatedTvShow();
   Future<TvDetailModel> getTvShowDetail(int id);
   Future<List<TvModel>> getRecommendationTvShow(int id);
+  Future<List<TvModel>> searchTvShow(String query);
 }
 
 class TvShowRemoteDataSourceImpl implements TvShowRemoteDataSource {
@@ -68,6 +69,17 @@ class TvShowRemoteDataSourceImpl implements TvShowRemoteDataSource {
   Future<List<TvModel>> getRecommendationTvShow(int id) async {
     final response = await client
         .get(Uri.parse('$BASE_URL/tv/$id/recommendations?$API_KEY'));
+    if (response.statusCode == 200) {
+      return TvResponse.fromJson(json.decode(response.body)).tvList;
+    } else {
+      throw ServerException();
+    }
+  }
+
+  @override
+  Future<List<TvModel>> searchTvShow(String query) async {
+    final response = await client
+        .get(Uri.parse('$BASE_URL/search/tv?$API_KEY&query=$query'));
     if (response.statusCode == 200) {
       return TvResponse.fromJson(json.decode(response.body)).tvList;
     } else {

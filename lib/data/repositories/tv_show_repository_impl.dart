@@ -72,4 +72,16 @@ class TvShowRepositoryImpl implements TvShowRepository {
       return Left(ConnectionFailure('Failed to connect to the network'));
     }
   }
+
+  @override
+  Future<Either<Failure, List<Tv>>> searchTvShow(String query) async {
+    try {
+      final result = await remoteDataSource.searchTvShow(query);
+      return Right(result.map((res) => res.toEntity()).toList());
+    } on ServerException {
+      return Left(ServerFailure(''));
+    } on SocketException {
+      return Left(ConnectionFailure('Failed to connect to the network'));
+    }
+  }
 }

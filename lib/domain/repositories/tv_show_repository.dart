@@ -9,4 +9,5 @@ abstract class TvShowRepository {
   Future<Either<Failure, List<Tv>>> getTopRatedTvShow();
   Future<Either<Failure, TvDetail>> getDetailTvShow(int id);
   Future<Either<Failure, List<Tv>>> getRecommendationTvShow(int id);
+  Future<Either<Failure, List<Tv>>> searchTvShow(String query);
 }
