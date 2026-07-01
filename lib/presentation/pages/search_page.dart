@@ -1,4 +1,3 @@
-import 'package:ditonton/common/constants.dart';
 import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/presentation/provider/movie_search_notifier.dart';
 import 'package:ditonton/presentation/provider/tv_search_notifier.dart';
@@ -14,19 +13,23 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
+class _SearchPageState extends State<SearchPage>
+    with SingleTickerProviderStateMixin {
   late final MovieSearchNotifier _movieSearchNotifier;
   late final TvSearchNotifier _tvSearchNotifier;
+  late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
     _movieSearchNotifier = context.read<MovieSearchNotifier>();
     _tvSearchNotifier = context.read<TvSearchNotifier>();
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
   void dispose() {
+    _tabController.dispose();
     final movieNotifier = _movieSearchNotifier;
     final tvNotifier = _tvSearchNotifier;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,12 +45,12 @@ class _SearchPageState extends State<SearchPage> {
       appBar: AppBar(
         title: Text('Search'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: TextField(
               onSubmitted: (query) {
                 Provider.of<MovieSearchNotifier>(context, listen: false)
                     .fetchMovieSearch(query);
@@ -61,107 +64,76 @@ class _SearchPageState extends State<SearchPage> {
               ),
               textInputAction: TextInputAction.search,
             ),
-            SizedBox(height: 16),
-            Expanded(
-              child: Consumer2<MovieSearchNotifier, TvSearchNotifier>(
-                builder: (context, movieData, tvData, child) {
-                  return CustomScrollView(
-                    slivers: [
-                      _buildStickyHeader('Search Result'),
-                      ..._buildSection(
-                        title: 'Movies',
-                        state: movieData.state,
-                        itemCount: movieData.searchResult.length,
-                        itemBuilder: (context, index) {
-                          return MovieCard(movieData.searchResult[index]);
-                        },
-                      ),
-                      ..._buildSection(
-                        title: 'Tv Show',
-                        state: tvData.tvSearchState,
-                        itemCount: tvData.searchResult.length,
-                        itemBuilder: (context, index) {
-                          return TvCard(tvData.searchResult[index]);
-                        },
-                      ),
-                    ],
-                  );
-                },
-              ),
+          ),
+          TabBar(
+            indicatorSize: TabBarIndicatorSize.tab,
+            controller: _tabController,
+            tabs: const [
+              Tab(text: 'Movies'),
+              Tab(text: 'Tv Show'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildMovieTab(),
+                _buildTvTab(),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStickyHeader(String title) {
-    return SliverPersistentHeader(
-      pinned: true,
-      delegate: _SectionHeaderDelegate(title),
+  Widget _buildMovieTab() {
+    return Consumer<MovieSearchNotifier>(
+      builder: (context, data, child) {
+        return _buildResult(
+          state: data.state,
+          message: data.message,
+          itemCount: data.searchResult.length,
+          itemBuilder: (context, index) {
+            return MovieCard(data.searchResult[index]);
+          },
+        );
+      },
     );
   }
 
-  List<Widget> _buildSection({
-    required String title,
+  Widget _buildTvTab() {
+    return Consumer<TvSearchNotifier>(
+      builder: (context, data, child) {
+        return _buildResult(
+          state: data.tvSearchState,
+          message: data.message,
+          itemCount: data.searchResult.length,
+          itemBuilder: (context, index) {
+            return TvCard(data.searchResult[index]);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildResult({
     required RequestState state,
+    required String message,
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
   }) {
-    return [
-      if (state == RequestState.Loading)
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        )
-      else if (state == RequestState.Loaded) ...[
-        _buildStickyHeader(title),
-        SliverPadding(
-          padding: const EdgeInsets.all(8),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              itemBuilder,
-              childCount: itemCount,
-            ),
-          ),
-        ),
-      ] else
-        const SliverToBoxAdapter(child: SizedBox.shrink()),
-    ];
-  }
-}
-
-class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final String title;
-
-  _SectionHeaderDelegate(this.title);
-
-  @override
-  double get minExtent => 48;
-
-  @override
-  double get maxExtent => 48;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      color: kRichBlack,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        title,
-        style: kHeading6,
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _SectionHeaderDelegate oldDelegate) {
-    return oldDelegate.title != title;
+    if (state == RequestState.Loading) {
+      return const Center(child: CircularProgressIndicator());
+    } else if (state == RequestState.Loaded) {
+      return ListView.builder(
+        padding: const EdgeInsets.all(8),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      );
+    } else if (state == RequestState.Error) {
+      return Center(child: Text(message));
+    }
+    return const SizedBox.shrink();
   }
 }
