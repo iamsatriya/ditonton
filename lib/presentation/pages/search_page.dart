@@ -27,8 +27,12 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
-    _movieSearchNotifier.resetMovieSearch();
-    _tvSearchNotifier.resetSearchTvShow();
+    final movieNotifier = _movieSearchNotifier;
+    final tvNotifier = _tvSearchNotifier;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      movieNotifier.resetMovieSearch();
+      tvNotifier.resetSearchTvShow();
+    });
     super.dispose();
   }
 
