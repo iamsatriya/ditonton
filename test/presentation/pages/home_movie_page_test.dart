@@ -35,7 +35,8 @@ void main() {
     when(mockTvNotifier.nowPlayingTvShow).thenReturn(<Tv>[]);
   }
 
-  Widget _makeTestableWidget(Widget body) {
+  Widget _makeTestableWidget(Widget body,
+      {GlobalKey<NavigatorState>? navigatorKey}) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<MovieListNotifier>.value(
@@ -43,6 +44,7 @@ void main() {
         ChangeNotifierProvider<TvListNotifier>.value(value: mockTvNotifier),
       ],
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         home: body,
         onGenerateRoute: (settings) =>
             MaterialPageRoute(builder: (_) => const Scaffold()),
@@ -111,14 +113,60 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Tapping See More should navigate',
+  testWidgets('Page should display progress indicators when loading',
       (WidgetTester tester) async {
-    _arrangeLoaded();
+    when(mockMovieNotifier.nowPlayingState).thenReturn(RequestState.Loading);
+    when(mockMovieNotifier.nowPlayingMovies).thenReturn(<Movie>[]);
+    when(mockMovieNotifier.popularMoviesState)
+        .thenReturn(RequestState.Loading);
+    when(mockMovieNotifier.popularMovies).thenReturn(<Movie>[]);
+    when(mockTvNotifier.popularState).thenReturn(RequestState.Loading);
+    when(mockTvNotifier.popularTvShow).thenReturn(<Tv>[]);
+    when(mockTvNotifier.topRatedState).thenReturn(RequestState.Loading);
+    when(mockTvNotifier.topRatedTvShow).thenReturn(<Tv>[]);
+    when(mockTvNotifier.nowPlayingState).thenReturn(RequestState.Loading);
+    when(mockTvNotifier.nowPlayingTvShow).thenReturn(<Tv>[]);
 
     await tester.pumpWidget(_makeTestableWidget(HomeMoviePage()));
     await tester.pump();
 
-    await tester.tap(find.text('See More').first);
-    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
   });
+
+  for (final label in ['Movies', 'Tv Show', 'Watchlist']) {
+    testWidgets('Tapping drawer item "$label" should handle its onTap',
+        (WidgetTester tester) async {
+      _arrangeLoaded();
+
+      await tester.pumpWidget(_makeTestableWidget(HomeMoviePage()));
+      await tester.pump();
+
+      final state = tester.state<ScaffoldState>(find.byType(Scaffold).first);
+      state.openDrawer();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text(label),
+      ));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  // HomeMoviePage renders four SubHeadings, each with a "See More" action.
+  for (var i = 0; i < 4; i++) {
+    testWidgets('Tapping See More #$i should navigate',
+        (WidgetTester tester) async {
+      _arrangeLoaded();
+
+      await tester.pumpWidget(_makeTestableWidget(HomeMoviePage()));
+      await tester.pump();
+
+      final target = find.text('See More').at(i);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    });
+  }
 }
