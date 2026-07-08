@@ -35,8 +35,7 @@ void main() {
     mockTvShowRepository = MockTvShowRepository();
     locator.allowReassignment = true;
     locator.registerLazySingleton<MovieRepository>(() => mockMovieRepository);
-    locator
-        .registerLazySingleton<TvShowRepository>(() => mockTvShowRepository);
+    locator.registerLazySingleton<TvShowRepository>(() => mockTvShowRepository);
 
     when(mockMovieRepository.getNowPlayingMovies())
         .thenAnswer((_) async => Right(<Movie>[]));
