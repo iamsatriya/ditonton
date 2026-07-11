@@ -16,9 +16,11 @@ import 'package:ditonton/presentation/provider/watchlist_tv_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() async {
     await locator.reset();
-    di.init();
+    await di.init();
   });
 
   test('should register and resolve all movie providers', () {

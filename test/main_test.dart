@@ -30,7 +30,7 @@ void main() {
 
   setUp(() async {
     await locator.reset();
-    di.init();
+    await di.init();
     mockMovieRepository = MockMovieRepository();
     mockTvShowRepository = MockTvShowRepository();
     locator.allowReassignment = true;
