@@ -1,47 +1,57 @@
 import 'package:ditonton/common/state_enum.dart';
-import 'package:ditonton/domain/entities/movie.dart';
-import 'package:ditonton/domain/entities/tv.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_state.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_state.dart';
 import 'package:ditonton/presentation/pages/home_movie_page.dart';
-import 'package:ditonton/presentation/provider/movie_list_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:mocktail/mocktail.dart';
 
-import 'home_movie_page_test.mocks.dart';
+class MockMovieListCubit extends MockCubit<MovieListState>
+    implements MovieListCubit {}
 
-@GenerateMocks([MovieListNotifier, TvListNotifier])
+class MockTvListCubit extends MockCubit<TvListState>
+    implements TvListCubit {}
+
 void main() {
-  late MockMovieListNotifier mockMovieNotifier;
-  late MockTvListNotifier mockTvNotifier;
+  late MockMovieListCubit mockMovieListCubit;
+  late MockTvListCubit mockTvListCubit;
 
   setUp(() {
-    mockMovieNotifier = MockMovieListNotifier();
-    mockTvNotifier = MockTvListNotifier();
+    mockMovieListCubit = MockMovieListCubit();
+    mockTvListCubit = MockTvListCubit();
+    when(() => mockMovieListCubit.fetchNowPlayingMovies())
+        .thenAnswer((_) async {});
+    when(() => mockMovieListCubit.fetchPopularMovies())
+        .thenAnswer((_) async {});
+    when(() => mockMovieListCubit.fetchTopRatedMovies())
+        .thenAnswer((_) async {});
+    when(() => mockTvListCubit.fetchNowPlayingTv()).thenAnswer((_) async {});
+    when(() => mockTvListCubit.fetchPopularTv()).thenAnswer((_) async {});
+    when(() => mockTvListCubit.fetchTopRatedTv()).thenAnswer((_) async {});
   });
 
   void _arrangeLoaded() {
-    when(mockMovieNotifier.nowPlayingState).thenReturn(RequestState.Loaded);
-    when(mockMovieNotifier.nowPlayingMovies).thenReturn(<Movie>[]);
-    when(mockMovieNotifier.popularMoviesState).thenReturn(RequestState.Loaded);
-    when(mockMovieNotifier.popularMovies).thenReturn(<Movie>[]);
-    when(mockTvNotifier.popularState).thenReturn(RequestState.Loaded);
-    when(mockTvNotifier.popularTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.topRatedState).thenReturn(RequestState.Loaded);
-    when(mockTvNotifier.topRatedTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.nowPlayingState).thenReturn(RequestState.Loaded);
-    when(mockTvNotifier.nowPlayingTvShow).thenReturn(<Tv>[]);
+    when(() => mockMovieListCubit.state).thenReturn(const MovieListState(
+          nowPlayingState: RequestState.Loaded,
+          popularMoviesState: RequestState.Loaded,
+        ));
+    when(() => mockTvListCubit.state).thenReturn(const TvListState(
+          popularState: RequestState.Loaded,
+          topRatedState: RequestState.Loaded,
+          nowPlayingState: RequestState.Loaded,
+        ));
   }
 
   Widget _makeTestableWidget(Widget body,
       {GlobalKey<NavigatorState>? navigatorKey}) {
-    return MultiProvider(
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider<MovieListNotifier>.value(
-            value: mockMovieNotifier),
-        ChangeNotifierProvider<TvListNotifier>.value(value: mockTvNotifier),
+        BlocProvider<MovieListCubit>.value(value: mockMovieListCubit),
+        BlocProvider<TvListCubit>.value(value: mockTvListCubit),
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
@@ -65,16 +75,15 @@ void main() {
 
   testWidgets('Page should display Failed text when state is error',
       (WidgetTester tester) async {
-    when(mockMovieNotifier.nowPlayingState).thenReturn(RequestState.Error);
-    when(mockMovieNotifier.nowPlayingMovies).thenReturn(<Movie>[]);
-    when(mockMovieNotifier.popularMoviesState).thenReturn(RequestState.Error);
-    when(mockMovieNotifier.popularMovies).thenReturn(<Movie>[]);
-    when(mockTvNotifier.popularState).thenReturn(RequestState.Error);
-    when(mockTvNotifier.popularTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.topRatedState).thenReturn(RequestState.Error);
-    when(mockTvNotifier.topRatedTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.nowPlayingState).thenReturn(RequestState.Error);
-    when(mockTvNotifier.nowPlayingTvShow).thenReturn(<Tv>[]);
+    when(() => mockMovieListCubit.state).thenReturn(const MovieListState(
+          nowPlayingState: RequestState.Error,
+          popularMoviesState: RequestState.Error,
+        ));
+    when(() => mockTvListCubit.state).thenReturn(const TvListState(
+          popularState: RequestState.Error,
+          topRatedState: RequestState.Error,
+          nowPlayingState: RequestState.Error,
+        ));
 
     await tester.pumpWidget(_makeTestableWidget(HomeMoviePage()));
     await tester.pump();
@@ -115,17 +124,15 @@ void main() {
 
   testWidgets('Page should display progress indicators when loading',
       (WidgetTester tester) async {
-    when(mockMovieNotifier.nowPlayingState).thenReturn(RequestState.Loading);
-    when(mockMovieNotifier.nowPlayingMovies).thenReturn(<Movie>[]);
-    when(mockMovieNotifier.popularMoviesState)
-        .thenReturn(RequestState.Loading);
-    when(mockMovieNotifier.popularMovies).thenReturn(<Movie>[]);
-    when(mockTvNotifier.popularState).thenReturn(RequestState.Loading);
-    when(mockTvNotifier.popularTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.topRatedState).thenReturn(RequestState.Loading);
-    when(mockTvNotifier.topRatedTvShow).thenReturn(<Tv>[]);
-    when(mockTvNotifier.nowPlayingState).thenReturn(RequestState.Loading);
-    when(mockTvNotifier.nowPlayingTvShow).thenReturn(<Tv>[]);
+    when(() => mockMovieListCubit.state).thenReturn(const MovieListState(
+          nowPlayingState: RequestState.Loading,
+          popularMoviesState: RequestState.Loading,
+        ));
+    when(() => mockTvListCubit.state).thenReturn(const TvListState(
+          popularState: RequestState.Loading,
+          topRatedState: RequestState.Loading,
+          nowPlayingState: RequestState.Loading,
+        ));
 
     await tester.pumpWidget(_makeTestableWidget(HomeMoviePage()));
     await tester.pump();

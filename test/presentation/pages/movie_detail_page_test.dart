@@ -1,27 +1,38 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/domain/entities/movie.dart';
+import 'package:ditonton/presentation/bloc/movie_detail/movie_detail_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_detail/movie_detail_state.dart';
 import 'package:ditonton/presentation/pages/movie_detail_page.dart';
-import 'package:ditonton/presentation/provider/movie_detail_notifier.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../dummy_data/dummy_objects.dart';
-import 'movie_detail_page_test.mocks.dart';
 
-@GenerateMocks([MovieDetailNotifier])
+class MockMovieDetailCubit extends MockCubit<MovieDetailState>
+    implements MovieDetailCubit {}
+
 void main() {
-  late MockMovieDetailNotifier mockNotifier;
+  late MockMovieDetailCubit mockCubit;
+
+  setUpAll(() {
+    registerFallbackValue(testMovieDetail);
+  });
 
   setUp(() {
-    mockNotifier = MockMovieDetailNotifier();
+    mockCubit = MockMovieDetailCubit();
+    when(() => mockCubit.fetchMovieDetail(any())).thenAnswer((_) async {});
+    when(() => mockCubit.loadWatchlistStatus(any())).thenAnswer((_) async {});
+    when(() => mockCubit.addWatchlist(any())).thenAnswer((_) async {});
+    when(() => mockCubit.removeFromWatchlist(any()))
+        .thenAnswer((_) async {});
   });
 
   Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<MovieDetailNotifier>.value(
-      value: mockNotifier,
+    return BlocProvider<MovieDetailCubit>.value(
+      value: mockCubit,
       child: MaterialApp(
         home: body,
         onGenerateRoute: (settings) =>
@@ -30,14 +41,18 @@ void main() {
     );
   }
 
+  final loadedState = MovieDetailState(
+    detailState: RequestState.Loaded,
+    detail: testMovieDetail,
+    recommendationState: RequestState.Loaded,
+    recommendations: <Movie>[],
+    isAddedToWatchlist: false,
+  );
+
   testWidgets(
       'Watchlist button should display add icon when movie not added to watchlist',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState);
 
     final watchlistButtonIcon = find.byIcon(Icons.add);
 
@@ -49,11 +64,8 @@ void main() {
   testWidgets(
       'Watchlist button should dispay check icon when movie is added to wathclist',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(true);
+    when(() => mockCubit.state)
+        .thenReturn(loadedState.copyWith(isAddedToWatchlist: true));
 
     final watchlistButtonIcon = find.byIcon(Icons.check);
 
@@ -65,12 +77,17 @@ void main() {
   testWidgets(
       'Watchlist button should display Snackbar when added to watchlist',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.watchlistMessage).thenReturn('Added to Watchlist');
+    final stateBefore = loadedState;
+    final stateAfter = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Success,
+      watchlistMessage: 'Added to Watchlist',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateAfter]),
+      initialState: stateBefore,
+    );
 
     final watchlistButton = find.byType(FilledButton);
 
@@ -86,14 +103,65 @@ void main() {
   });
 
   testWidgets(
+      'Watchlist button should display an AlertDialog again on a second '
+      'consecutive failure outcome, not just the first (regression guard: '
+      'watchlistActionStatus must reset to None between actions so '
+      "listenWhen's previous != current check fires again)",
+      (WidgetTester tester) async {
+    final stateFailure1 = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'First failure',
+    );
+    final stateResetToNone = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.None,
+      watchlistMessage: 'First failure',
+    );
+    final stateFailure2 = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'Second failure',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateFailure1, stateResetToNone, stateFailure2]),
+      initialState: loadedState,
+    );
+
+    await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+
+    // First transition (None -> Failure) shows its AlertDialog.
+    expect(find.text('First failure'), findsOneWidget);
+
+    // Let the stream finish emitting the reset-to-None and second Failure
+    // states. Unlike a SnackBar, an AlertDialog has no display-duration
+    // timer to advance, so plain pumps are enough to flush the remaining
+    // stream events. If watchlistActionStatus never reset to None in
+    // between, this second Failure would be indistinguishable from the
+    // first to `listenWhen` and no second AlertDialog would ever show.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    expect(find.text('Second failure'), findsOneWidget);
+  });
+
+  testWidgets(
       'Watchlist button should display AlertDialog when add to watchlist failed',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.watchlistMessage).thenReturn('Failed');
+    final stateBefore = loadedState;
+    final stateAfter = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'Failed',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateAfter]),
+      initialState: stateBefore,
+    );
 
     final watchlistButton = find.byType(FilledButton);
 
@@ -110,7 +178,8 @@ void main() {
 
   testWidgets('Page should display progress bar when movie is loading',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loading);
+    when(() => mockCubit.state)
+        .thenReturn(const MovieDetailState(detailState: RequestState.Loading));
 
     await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
 
@@ -119,8 +188,10 @@ void main() {
 
   testWidgets('Page should display error text when movie state is error',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Error);
-    when(mockNotifier.message).thenReturn('Error message');
+    when(() => mockCubit.state).thenReturn(const MovieDetailState(
+      detailState: RequestState.Error,
+      detailMessage: 'Error message',
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
 
@@ -129,11 +200,9 @@ void main() {
 
   testWidgets('Recommendations should show progress bar when loading',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loading);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendationState: RequestState.Loading,
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
 
@@ -142,12 +211,10 @@ void main() {
 
   testWidgets('Recommendations should show error text when error',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Error);
-    when(mockNotifier.movieRecommendations).thenReturn(<Movie>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.message).thenReturn('Recommendation error');
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendationState: RequestState.Error,
+      recommendationMessage: 'Recommendation error',
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
 
@@ -156,11 +223,9 @@ void main() {
 
   testWidgets('Recommendations should show a horizontal list when loaded',
       (WidgetTester tester) async {
-    when(mockNotifier.movieState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movie).thenReturn(testMovieDetail);
-    when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.movieRecommendations).thenReturn(testMovieList);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendations: testMovieList,
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(MovieDetailPage(id: 1)));
 

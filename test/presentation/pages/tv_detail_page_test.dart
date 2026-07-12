@@ -1,27 +1,38 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/domain/entities/tv.dart';
+import 'package:ditonton/presentation/bloc/tv_detail/tv_detail_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_detail/tv_detail_state.dart';
 import 'package:ditonton/presentation/pages/tv_detail_page.dart';
-import 'package:ditonton/presentation/provider/tv_detail_notifier.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../dummy_data/dummy_objects.dart';
-import 'tv_detail_page_test.mocks.dart';
 
-@GenerateMocks([TvDetailNotifier])
+class MockTvDetailCubit extends MockCubit<TvDetailState>
+    implements TvDetailCubit {}
+
 void main() {
-  late MockTvDetailNotifier mockNotifier;
+  late MockTvDetailCubit mockCubit;
+
+  setUpAll(() {
+    registerFallbackValue(testTvDetail);
+  });
 
   setUp(() {
-    mockNotifier = MockTvDetailNotifier();
+    mockCubit = MockTvDetailCubit();
+    when(() => mockCubit.fetchTvDetail(any())).thenAnswer((_) async {});
+    when(() => mockCubit.loadWatchlistStatus(any())).thenAnswer((_) async {});
+    when(() => mockCubit.addWatchlist(any())).thenAnswer((_) async {});
+    when(() => mockCubit.removeFromWatchlist(any()))
+        .thenAnswer((_) async {});
   });
 
   Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<TvDetailNotifier>.value(
-      value: mockNotifier,
+    return BlocProvider<TvDetailCubit>.value(
+      value: mockCubit,
       child: MaterialApp(
         home: body,
         onGenerateRoute: (settings) =>
@@ -30,33 +41,18 @@ void main() {
     );
   }
 
-  testWidgets('Page should display center progress bar when loading',
-      (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loading);
-
-    await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-  });
-
-  testWidgets('Page should display error text when failed',
-      (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Error);
-    when(mockNotifier.message).thenReturn('Error message');
-
-    await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
-
-    expect(find.text('Error message'), findsOneWidget);
-  });
+  final loadedState = TvDetailState(
+    detailState: RequestState.Loaded,
+    detail: testTvDetail,
+    recommendationState: RequestState.Loaded,
+    recommendations: <Tv>[],
+    isAddedToWatchlist: false,
+  );
 
   testWidgets(
       'Watchlist button should display add icon when tv not added to watchlist',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState);
 
     final watchlistButtonIcon = find.byIcon(Icons.add);
 
@@ -68,11 +64,8 @@ void main() {
   testWidgets(
       'Watchlist button should display check icon when tv is added to watchlist',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(true);
+    when(() => mockCubit.state)
+        .thenReturn(loadedState.copyWith(isAddedToWatchlist: true));
 
     final watchlistButtonIcon = find.byIcon(Icons.check);
 
@@ -81,14 +74,20 @@ void main() {
     expect(watchlistButtonIcon, findsOneWidget);
   });
 
-  testWidgets('Watchlist button should display Snackbar when added to watchlist',
+  testWidgets(
+      'Watchlist button should display Snackbar when added to watchlist',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.watchlistMessage).thenReturn('Added to Watchlist');
+    final stateBefore = loadedState;
+    final stateAfter = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Success,
+      watchlistMessage: 'Added to Watchlist',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateAfter]),
+      initialState: stateBefore,
+    );
 
     final watchlistButton = find.byType(FilledButton);
 
@@ -104,14 +103,65 @@ void main() {
   });
 
   testWidgets(
+      'Watchlist button should display an AlertDialog again on a second '
+      'consecutive failure outcome, not just the first (regression guard: '
+      'watchlistActionStatus must reset to None between actions so '
+      "listenWhen's previous != current check fires again)",
+      (WidgetTester tester) async {
+    final stateFailure1 = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'First failure',
+    );
+    final stateResetToNone = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.None,
+      watchlistMessage: 'First failure',
+    );
+    final stateFailure2 = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'Second failure',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateFailure1, stateResetToNone, stateFailure2]),
+      initialState: loadedState,
+    );
+
+    await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+
+    // First transition (None -> Failure) shows its AlertDialog.
+    expect(find.text('First failure'), findsOneWidget);
+
+    // Let the stream finish emitting the reset-to-None and second Failure
+    // states. Unlike a SnackBar, an AlertDialog has no display-duration
+    // timer to advance, so plain pumps are enough to flush the remaining
+    // stream events. If watchlistActionStatus never reset to None in
+    // between, this second Failure would be indistinguishable from the
+    // first to `listenWhen` and no second AlertDialog would ever show.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    expect(find.text('Second failure'), findsOneWidget);
+  });
+
+  testWidgets(
       'Watchlist button should display AlertDialog when add to watchlist failed',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.watchlistMessage).thenReturn('Failed');
+    final stateBefore = loadedState;
+    final stateAfter = loadedState.copyWith(
+      watchlistActionStatus: WatchlistActionStatus.Failure,
+      watchlistMessage: 'Failed',
+    );
+
+    whenListen(
+      mockCubit,
+      Stream.fromIterable([stateAfter]),
+      initialState: stateBefore,
+    );
 
     final watchlistButton = find.byType(FilledButton);
 
@@ -126,13 +176,33 @@ void main() {
     expect(find.text('Failed'), findsOneWidget);
   });
 
+  testWidgets('Page should display progress bar when tv is loading',
+      (WidgetTester tester) async {
+    when(() => mockCubit.state)
+        .thenReturn(const TvDetailState(detailState: RequestState.Loading));
+
+    await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('Page should display error text when tv state is error',
+      (WidgetTester tester) async {
+    when(() => mockCubit.state).thenReturn(const TvDetailState(
+      detailState: RequestState.Error,
+      detailMessage: 'Error message',
+    ));
+
+    await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+
+    expect(find.text('Error message'), findsOneWidget);
+  });
+
   testWidgets('Recommendations should show progress bar when loading',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loading);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendationState: RequestState.Loading,
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
 
@@ -141,12 +211,10 @@ void main() {
 
   testWidgets('Recommendations should show error text when error',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Error);
-    when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-    when(mockNotifier.message).thenReturn('Recommendation error');
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendationState: RequestState.Error,
+      recommendationMessage: 'Recommendation error',
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
 
@@ -155,11 +223,9 @@ void main() {
 
   testWidgets('Recommendations should show a horizontal list when loaded',
       (WidgetTester tester) async {
-    when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tv).thenReturn(testTvDetail);
-    when(mockNotifier.tvRecommendationState).thenReturn(RequestState.Loaded);
-    when(mockNotifier.tvRecommendations).thenReturn(testTvList);
-    when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+    when(() => mockCubit.state).thenReturn(loadedState.copyWith(
+      recommendations: testTvList,
+    ));
 
     await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
 

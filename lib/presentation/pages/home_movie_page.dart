@@ -8,14 +8,16 @@ import 'package:ditonton/presentation/pages/popular_tv_page.dart';
 import 'package:ditonton/presentation/pages/search_page.dart';
 import 'package:ditonton/presentation/pages/top_rated_tv_page.dart';
 import 'package:ditonton/presentation/pages/watchlist_page.dart';
-import 'package:ditonton/presentation/provider/movie_list_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_state.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_state.dart';
 import 'package:ditonton/presentation/widgets/heading.dart';
 import 'package:ditonton/presentation/widgets/movie_list.dart';
 import 'package:ditonton/presentation/widgets/sub_heading.dart';
 import 'package:ditonton/presentation/widgets/tv_list.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeMoviePage extends StatefulWidget {
   static const String ROUTE_NAME = '/home';
@@ -27,13 +29,12 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-        () => Provider.of<MovieListNotifier>(context, listen: false)
-          ..fetchNowPlayingMovies()
-          ..fetchPopularMovies()
-          ..fetchTopRatedMovies());
+    Future.microtask(() => context.read<MovieListCubit>()
+      ..fetchNowPlayingMovies()
+      ..fetchPopularMovies()
+      ..fetchTopRatedMovies());
 
-    Future.microtask(() => Provider.of<TvListNotifier>(context, listen: false)
+    Future.microtask(() => context.read<TvListCubit>()
       ..fetchNowPlayingTv()
       ..fetchPopularTv()
       ..fetchTopRatedTv());
@@ -109,7 +110,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 'Now Playing',
                 style: kHeading6,
               ),
-              Consumer<MovieListNotifier>(builder: (context, data, child) {
+              BlocBuilder<MovieListCubit, MovieListState>(
+                  builder: (context, data) {
                 final state = data.nowPlayingState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -126,7 +128,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, PopularMoviesPage.ROUTE_NAME),
               ),
-              Consumer<MovieListNotifier>(builder: (context, data, child) {
+              BlocBuilder<MovieListCubit, MovieListState>(
+                  builder: (context, data) {
                 final state = data.popularMoviesState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -144,7 +147,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, PopularTvPage.ROUTE_NAME),
               ),
-              Consumer<TvListNotifier>(builder: (context, data, child) {
+              BlocBuilder<TvListCubit, TvListState>(
+                  builder: (context, data) {
                 final state = data.popularState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -161,7 +165,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, TopRatedTvPage.ROUTE_NAME),
               ),
-              Consumer<TvListNotifier>(builder: (context, data, child) {
+              BlocBuilder<TvListCubit, TvListState>(
+                  builder: (context, data) {
                 final state = data.topRatedState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -178,7 +183,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, NowPlayingTvPage.ROUTE_NAME),
               ),
-              Consumer<TvListNotifier>(builder: (context, data, child) {
+              BlocBuilder<TvListCubit, TvListState>(
+                  builder: (context, data) {
                 final state = data.nowPlayingState;
                 if (state == RequestState.Loading) {
                   return Center(

@@ -4,10 +4,11 @@ import 'package:ditonton/common/state_enum.dart';
 import 'package:ditonton/domain/entities/genre.dart';
 import 'package:ditonton/domain/entities/tv.dart';
 import 'package:ditonton/domain/entities/tv_detail.dart';
-import 'package:ditonton/presentation/provider/tv_detail_notifier.dart';
+import 'package:ditonton/presentation/bloc/tv_detail/tv_detail_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_detail/tv_detail_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:provider/provider.dart';
 
 class TvDetailPage extends StatefulWidget {
   static const ROUTE_NAME = '/tv-detail';
@@ -23,38 +24,67 @@ class _TvDetailPageState extends State<TvDetailPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () {
-        Provider.of<TvDetailNotifier>(context, listen: false)
-            .fetchTvDetail(widget.id);
-        Provider.of<TvDetailNotifier>(context, listen: false)
-            .loadWatchlistStatus(widget.id);
-      },
-    );
+    Future.microtask(() {
+      context.read<TvDetailCubit>()
+        ..fetchTvDetail(widget.id)
+        ..loadWatchlistStatus(widget.id);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: Consumer<TvDetailNotifier>(
-      builder: (context, provider, child) {
-        if (provider.tvState == RequestState.Loading) {
-          return Center(
-            child: CircularProgressIndicator(),
-          );
-        } else if (provider.tvState == RequestState.Loaded) {
-          final tv = provider.tv;
-          return SafeArea(
-            child: DetailContent(
-              tv,
-              provider.tvRecommendations,
-              provider.isAddedToWatchlist,
-            ),
-          );
-        } else {
-          return Text(provider.message);
-        }
-      },
-    ));
+    return Scaffold(
+      body: BlocConsumer<TvDetailCubit, TvDetailState>(
+        listenWhen: (previous, current) =>
+            previous.watchlistActionStatus != current.watchlistActionStatus,
+        // Everything except watchlistActionStatus/watchlistMessage, which
+        // only the listener above cares about — without this, the full
+        // detail view (poster, sheet, recommendations) would rebuild on
+        // every watchlist-action-only emission (3 rebuilds per tap instead
+        // of 1).
+        buildWhen: (previous, current) =>
+            previous.detailState != current.detailState ||
+            previous.detailMessage != current.detailMessage ||
+            previous.recommendationState != current.recommendationState ||
+            previous.recommendationMessage != current.recommendationMessage ||
+            previous.recommendations != current.recommendations ||
+            previous.isAddedToWatchlist != current.isAddedToWatchlist,
+        listener: (context, state) {
+          if (state.watchlistActionStatus == WatchlistActionStatus.Success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.watchlistMessage)));
+          } else if (state.watchlistActionStatus ==
+              WatchlistActionStatus.Failure) {
+            showDialog(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    content: Text(state.watchlistMessage),
+                  );
+                });
+          }
+        },
+        builder: (context, state) {
+          if (state.detailState == RequestState.Loading) {
+            return Center(
+              child: CircularProgressIndicator(),
+            );
+          } else if (state.detailState == RequestState.Loaded) {
+            return SafeArea(
+              child: DetailContent(
+                state.detail!,
+                state.recommendations,
+                state.isAddedToWatchlist,
+                state.recommendationState,
+                state.recommendationMessage,
+              ),
+            );
+          } else {
+            return Text(state.detailMessage);
+          }
+        },
+      ),
+    );
   }
 }
 
@@ -62,8 +92,16 @@ class DetailContent extends StatelessWidget {
   final TvDetail tvDetail;
   final List<Tv> recommendations;
   final bool isAddedWatchlist;
+  final RequestState recommendationState;
+  final String recommendationMessage;
 
-  DetailContent(this.tvDetail, this.recommendations, this.isAddedWatchlist);
+  DetailContent(
+    this.tvDetail,
+    this.recommendations,
+    this.isAddedWatchlist,
+    this.recommendationState,
+    this.recommendationMessage,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -106,40 +144,15 @@ class DetailContent extends StatelessWidget {
                               style: kHeading5,
                             ),
                             FilledButton(
-                              onPressed: () async {
+                              onPressed: () {
                                 if (!isAddedWatchlist) {
-                                  await Provider.of<TvDetailNotifier>(
-                                          context,
-                                          listen: false)
+                                  context
+                                      .read<TvDetailCubit>()
                                       .addWatchlist(tvDetail);
                                 } else {
-                                  await Provider.of<TvDetailNotifier>(
-                                          context,
-                                          listen: false)
+                                  context
+                                      .read<TvDetailCubit>()
                                       .removeFromWatchlist(tvDetail);
-                                }
-
-                                final message = Provider.of<TvDetailNotifier>(
-                                        context,
-                                        listen: false)
-                                    .watchlistMessage;
-
-                                if (message ==
-                                        TvDetailNotifier
-                                            .watchlistAddSuccessMessage ||
-                                    message ==
-                                        TvDetailNotifier
-                                            .watchlistRemoveSuccessMessage) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(message)));
-                                } else {
-                                  showDialog(
-                                      context: context,
-                                      builder: (context) {
-                                        return AlertDialog(
-                                          content: Text(message),
-                                        );
-                                      });
                                 }
                               },
                               child: Row(
@@ -185,62 +198,7 @@ class DetailContent extends StatelessWidget {
                               'Recommendations',
                               style: kHeading6,
                             ),
-                            Consumer<TvDetailNotifier>(
-                              builder: (context, data, child) {
-                                if (data.tvRecommendationState ==
-                                    RequestState.Loading) {
-                                  return Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-                                } else if (data.tvRecommendationState ==
-                                    RequestState.Error) {
-                                  return Text(data.message);
-                                } else if (data.tvRecommendationState ==
-                                    RequestState.Loaded) {
-                                  return Container(
-                                    height: 150,
-                                    child: ListView.builder(
-                                      scrollDirection: Axis.horizontal,
-                                      itemBuilder: (context, index) {
-                                        final tv = recommendations[index];
-                                        return Padding(
-                                          padding: const EdgeInsets.all(4.0),
-                                          child: InkWell(
-                                            onTap: () {
-                                              Navigator.pushReplacementNamed(
-                                                context,
-                                                TvDetailPage.ROUTE_NAME,
-                                                arguments: tv.id,
-                                              );
-                                            },
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.all(
-                                                Radius.circular(8),
-                                              ),
-                                              child: CachedNetworkImage(
-                                                imageUrl:
-                                                    'https://image.tmdb.org/t/p/w500${tv.posterPath}',
-                                                placeholder: (context, url) =>
-                                                    Center(
-                                                  child:
-                                                      CircularProgressIndicator(),
-                                                ),
-                                                errorWidget:
-                                                    (context, url, error) =>
-                                                        Icon(Icons.error),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                      itemCount: recommendations.length,
-                                    ),
-                                  );
-                                } else {
-                                  return Container();
-                                }
-                              },
-                            ),
+                            _buildRecommendations(),
                           ],
                         ),
                       ),
@@ -277,6 +235,54 @@ class DetailContent extends StatelessWidget {
         )
       ],
     );
+  }
+
+  Widget _buildRecommendations() {
+    if (recommendationState == RequestState.Loading) {
+      return Center(
+        child: CircularProgressIndicator(),
+      );
+    } else if (recommendationState == RequestState.Error) {
+      return Text(recommendationMessage);
+    } else if (recommendationState == RequestState.Loaded) {
+      return Container(
+        height: 150,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemBuilder: (context, index) {
+            final tv = recommendations[index];
+            return Padding(
+              padding: const EdgeInsets.all(4.0),
+              child: InkWell(
+                onTap: () {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    TvDetailPage.ROUTE_NAME,
+                    arguments: tv.id,
+                  );
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(8),
+                  ),
+                  child: CachedNetworkImage(
+                    imageUrl:
+                        'https://image.tmdb.org/t/p/w500${tv.posterPath}',
+                    placeholder: (context, url) => Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    errorWidget: (context, url, error) => Icon(Icons.error),
+                  ),
+                ),
+              ),
+            );
+          },
+          itemCount: recommendations.length,
+        ),
+      );
+    } else {
+      return Container();
+    }
   }
 
   String _showGenres(List<Genre> genres) {

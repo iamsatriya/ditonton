@@ -1,10 +1,12 @@
 import 'package:ditonton/common/state_enum.dart';
-import 'package:ditonton/presentation/provider/movie_search_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_search_notifier.dart';
+import 'package:ditonton/presentation/bloc/movie_search/movie_search_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_search/movie_search_state.dart';
+import 'package:ditonton/presentation/bloc/tv_search/tv_search_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_search/tv_search_state.dart';
 import 'package:ditonton/presentation/widgets/movie_card_list.dart';
 import 'package:ditonton/presentation/widgets/tv_card.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SearchPage extends StatefulWidget {
   static const ROUTE_NAME = '/search';
@@ -15,26 +17,26 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage>
     with SingleTickerProviderStateMixin {
-  late final MovieSearchNotifier _movieSearchNotifier;
-  late final TvSearchNotifier _tvSearchNotifier;
+  late final MovieSearchCubit _movieSearchCubit;
+  late final TvSearchCubit _tvSearchCubit;
   late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _movieSearchNotifier = context.read<MovieSearchNotifier>();
-    _tvSearchNotifier = context.read<TvSearchNotifier>();
+    _movieSearchCubit = context.read<MovieSearchCubit>();
+    _tvSearchCubit = context.read<TvSearchCubit>();
     _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
   void dispose() {
     _tabController.dispose();
-    final movieNotifier = _movieSearchNotifier;
-    final tvNotifier = _tvSearchNotifier;
+    final movieCubit = _movieSearchCubit;
+    final tvCubit = _tvSearchCubit;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      movieNotifier.resetMovieSearch();
-      tvNotifier.resetSearchTvShow();
+      movieCubit.resetMovieSearch();
+      tvCubit.resetSearchTvShow();
     });
     super.dispose();
   }
@@ -52,10 +54,8 @@ class _SearchPageState extends State<SearchPage>
             padding: const EdgeInsets.all(16.0),
             child: TextField(
               onSubmitted: (query) {
-                Provider.of<MovieSearchNotifier>(context, listen: false)
-                    .fetchMovieSearch(query);
-                Provider.of<TvSearchNotifier>(context, listen: false)
-                    .fetchSearchTvShow(query);
+                _movieSearchCubit.fetchMovieSearch(query);
+                _tvSearchCubit.fetchSearchTvShow(query);
               },
               decoration: InputDecoration(
                 hintText: 'Search title',
@@ -88,14 +88,14 @@ class _SearchPageState extends State<SearchPage>
   }
 
   Widget _buildMovieTab() {
-    return Consumer<MovieSearchNotifier>(
-      builder: (context, data, child) {
+    return BlocBuilder<MovieSearchCubit, MovieSearchState>(
+      builder: (context, state) {
         return _buildResult(
-          state: data.state,
-          message: data.message,
-          itemCount: data.searchResult.length,
+          state: state.status,
+          message: state.message,
+          itemCount: state.searchResult.length,
           itemBuilder: (context, index) {
-            return MovieCard(data.searchResult[index]);
+            return MovieCard(state.searchResult[index]);
           },
         );
       },
@@ -103,14 +103,14 @@ class _SearchPageState extends State<SearchPage>
   }
 
   Widget _buildTvTab() {
-    return Consumer<TvSearchNotifier>(
-      builder: (context, data, child) {
+    return BlocBuilder<TvSearchCubit, TvSearchState>(
+      builder: (context, state) {
         return _buildResult(
-          state: data.tvSearchState,
-          message: data.message,
-          itemCount: data.searchResult.length,
+          state: state.status,
+          message: state.message,
+          itemCount: state.searchResult.length,
           itemBuilder: (context, index) {
-            return TvCard(data.searchResult[index]);
+            return TvCard(state.searchResult[index]);
           },
         );
       },

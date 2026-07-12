@@ -28,36 +28,28 @@ import 'package:ditonton/domain/usecases/save_watchlist.dart';
 import 'package:ditonton/domain/usecases/save_watchlist_tv.dart';
 import 'package:ditonton/domain/usecases/search_movies.dart';
 import 'package:ditonton/domain/usecases/search_tv.dart';
-import 'package:ditonton/presentation/provider/movie_detail_notifier.dart';
-import 'package:ditonton/presentation/provider/movie_list_notifier.dart';
-import 'package:ditonton/presentation/provider/movie_search_notifier.dart';
-import 'package:ditonton/presentation/provider/now_playing_tv_notifier.dart';
-import 'package:ditonton/presentation/provider/popular_movies_notifier.dart';
-import 'package:ditonton/presentation/provider/popular_tv_notifier.dart';
-import 'package:ditonton/presentation/provider/top_rated_movies_notifier.dart';
-import 'package:ditonton/presentation/provider/top_rated_tv_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_detail_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_list_notifier.dart';
-import 'package:ditonton/presentation/provider/tv_search_notifier.dart';
-import 'package:ditonton/presentation/provider/watchlist_movie_notifier.dart';
-import 'package:ditonton/presentation/provider/watchlist_tv_notifier.dart';
+import 'package:ditonton/presentation/bloc/movie_detail/movie_detail_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_search/movie_search_cubit.dart';
+import 'package:ditonton/presentation/bloc/now_playing_tv/now_playing_tv_cubit.dart';
+import 'package:ditonton/presentation/bloc/popular_movies/popular_movies_cubit.dart';
+import 'package:ditonton/presentation/bloc/popular_tv/popular_tv_cubit.dart';
+import 'package:ditonton/presentation/bloc/top_rated_movies/top_rated_movies_cubit.dart';
+import 'package:ditonton/presentation/bloc/top_rated_tv/top_rated_tv_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_detail/tv_detail_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_search/tv_search_cubit.dart';
+import 'package:ditonton/presentation/bloc/watchlist_movie/watchlist_movie_cubit.dart';
+import 'package:ditonton/presentation/bloc/watchlist_tv/watchlist_tv_cubit.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_it/get_it.dart';
 
 final locator = GetIt.instance;
 
 Future<void> init() async {
-  // provider
   // Movie
   locator.registerFactory(
-    () => MovieListNotifier(
-      getNowPlayingMovies: locator(),
-      getPopularMovies: locator(),
-      getTopRatedMovies: locator(),
-    ),
-  );
-  locator.registerFactory(
-    () => MovieDetailNotifier(
+    () => MovieDetailCubit(
       getMovieDetail: locator(),
       getMovieRecommendations: locator(),
       getWatchListStatus: locator(),
@@ -66,42 +58,53 @@ Future<void> init() async {
     ),
   );
   locator.registerFactory(
-    () => MovieSearchNotifier(
+    () => MovieSearchCubit(
       searchMovies: locator(),
     ),
   );
   locator.registerFactory(
-    () => PopularMoviesNotifier(
-      locator(),
-    ),
-  );
-  locator.registerFactory(
-    () => TopRatedMoviesNotifier(
+    () => MovieListCubit(
+      getNowPlayingMovies: locator(),
+      getPopularMovies: locator(),
       getTopRatedMovies: locator(),
     ),
   );
   locator.registerFactory(
-    () => WatchlistMovieNotifier(
+    () => PopularMoviesCubit(
+      getPopularMovies: locator(),
+    ),
+  );
+  locator.registerFactory(
+    () => TopRatedMoviesCubit(
+      getTopRatedMovies: locator(),
+    ),
+  );
+  locator.registerFactory(
+    () => WatchlistMovieCubit(
       getWatchlistMovies: locator(),
     ),
   );
   // Tv Show
-  locator.registerFactory(() => TvListNotifier(
+  locator.registerFactory(() => TvListCubit(
         getNowPlayingTv: locator(),
         getTopRatedTv: locator(),
         getPopularTv: locator(),
       ));
   locator.registerFactory(
-    () => PopularTvNotifier(locator()),
+    () => PopularTvCubit(getPopularTv: locator()),
   );
   locator.registerFactory(
-    () => TopRatedTvNotifier(locator()),
+    () => TopRatedTvCubit(
+      getTopRatedTv: locator(),
+    ),
   );
   locator.registerFactory(
-    () => NowPlayingTvNotifier(locator()),
+    () => NowPlayingTvCubit(
+      getNowPlayingTv: locator(),
+    ),
   );
   locator.registerFactory(
-    () => TvDetailNotifier(
+    () => TvDetailCubit(
       getTvDetail: locator(),
       getTvRecommendations: locator(),
       getWatchListStatus: locator(),
@@ -110,12 +113,12 @@ Future<void> init() async {
     ),
   );
   locator.registerFactory(
-    () => TvSearchNotifier(
+    () => TvSearchCubit(
       searchTv: locator(),
     ),
   );
   locator.registerFactory(
-    () => WatchlistTvNotifier(
+    () => WatchlistTvCubit(
       getWatchlistTvShow: locator(),
     ),
   );
