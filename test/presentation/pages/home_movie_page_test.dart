@@ -1,4 +1,6 @@
 import 'package:ditonton/common/state_enum.dart';
+import 'package:ditonton/data/service/analytics_service.dart';
+import 'package:ditonton/injection.dart';
 import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
 import 'package:ditonton/presentation/bloc/movie_list/movie_list_state.dart';
 import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
@@ -16,9 +18,12 @@ class MockMovieListCubit extends MockCubit<MovieListState>
 class MockTvListCubit extends MockCubit<TvListState>
     implements TvListCubit {}
 
+class MockAnalyticsService extends Mock implements AnalyticsService {}
+
 void main() {
   late MockMovieListCubit mockMovieListCubit;
   late MockTvListCubit mockTvListCubit;
+  late MockAnalyticsService mockAnalyticsService;
 
   setUp(() {
     mockMovieListCubit = MockMovieListCubit();
@@ -32,6 +37,22 @@ void main() {
     when(() => mockTvListCubit.fetchNowPlayingTv()).thenAnswer((_) async {});
     when(() => mockTvListCubit.fetchPopularTv()).thenAnswer((_) async {});
     when(() => mockTvListCubit.fetchTopRatedTv()).thenAnswer((_) async {});
+
+    mockAnalyticsService = MockAnalyticsService();
+    when(() => mockAnalyticsService.logCustomEvent(
+          name: any(named: 'name'),
+          parameters: any(named: 'parameters'),
+        )).thenAnswer((_) async {});
+    if (locator.isRegistered<AnalyticsService>()) {
+      locator.unregister<AnalyticsService>();
+    }
+    locator.registerLazySingleton<AnalyticsService>(() => mockAnalyticsService);
+  });
+
+  tearDown(() {
+    if (locator.isRegistered<AnalyticsService>()) {
+      locator.unregister<AnalyticsService>();
+    }
   });
 
   void _arrangeLoaded() {
