@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1082327782752",
+    "project_id": "ditonton-dicoding-47dcd",
+    "storage_bucket": "ditonton-dicoding-47dcd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1082327782752:android:223f8cc721c12e0beefa05",
+        "android_client_info": {
+          "package_name": "com.example.ditonton"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJcyb7XgHDAePjrdknzCfQJUHAf348x54"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

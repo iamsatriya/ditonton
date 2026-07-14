@@ -6,6 +6,7 @@ import 'package:ditonton/data/datasources/tv_show_local_data_source.dart';
 import 'package:ditonton/data/datasources/tv_show_remote_data_source.dart';
 import 'package:ditonton/data/repositories/movie_repository_impl.dart';
 import 'package:ditonton/data/repositories/tv_show_repository_impl.dart';
+import 'package:ditonton/data/service/analytics_service.dart';
 import 'package:ditonton/domain/repositories/movie_repository.dart';
 import 'package:ditonton/domain/repositories/tv_show_repository.dart';
 import 'package:ditonton/domain/usecases/get_movie_detail.dart';
@@ -179,6 +180,9 @@ Future<void> init() async {
 
   // helper
   locator.registerLazySingleton<DatabaseHelper>(() => DatabaseHelper());
+
+  // service
+  locator.registerLazySingleton(() => AnalyticsService());
 
   // external
   final sslPinningClient = await createSSLPinningClient();

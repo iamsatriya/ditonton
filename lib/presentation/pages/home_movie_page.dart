@@ -1,5 +1,11 @@
 import 'package:ditonton/common/constants.dart';
 import 'package:ditonton/common/state_enum.dart';
+import 'package:ditonton/data/service/analytics_service.dart';
+import 'package:ditonton/injection.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/movie_list/movie_list_state.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
+import 'package:ditonton/presentation/bloc/tv_list/tv_list_state.dart';
 import 'package:ditonton/presentation/pages/about_page.dart';
 import 'package:ditonton/presentation/pages/home_tv_page.dart';
 import 'package:ditonton/presentation/pages/now_playing_tv_page.dart';
@@ -8,10 +14,6 @@ import 'package:ditonton/presentation/pages/popular_tv_page.dart';
 import 'package:ditonton/presentation/pages/search_page.dart';
 import 'package:ditonton/presentation/pages/top_rated_tv_page.dart';
 import 'package:ditonton/presentation/pages/watchlist_page.dart';
-import 'package:ditonton/presentation/bloc/movie_list/movie_list_cubit.dart';
-import 'package:ditonton/presentation/bloc/movie_list/movie_list_state.dart';
-import 'package:ditonton/presentation/bloc/tv_list/tv_list_cubit.dart';
-import 'package:ditonton/presentation/bloc/tv_list/tv_list_state.dart';
 import 'package:ditonton/presentation/widgets/heading.dart';
 import 'package:ditonton/presentation/widgets/movie_list.dart';
 import 'package:ditonton/presentation/widgets/sub_heading.dart';
@@ -61,6 +63,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
               leading: Icon(Icons.movie),
               title: Text('Movies'),
               onTap: () {
+                locator<AnalyticsService>()
+                    .logCustomEvent(name: 'navigate to home movie');
                 Navigator.pop(context);
               },
             ),
@@ -68,6 +72,8 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
               leading: Icon(Icons.tv),
               title: Text('Tv Show'),
               onTap: () {
+                locator<AnalyticsService>()
+                    .logCustomEvent(name: 'navigate to home tv');
                 Navigator.pushReplacementNamed(context, HomeTvPage.ROUTE_NAME);
               },
             ),
@@ -147,8 +153,7 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, PopularTvPage.ROUTE_NAME),
               ),
-              BlocBuilder<TvListCubit, TvListState>(
-                  builder: (context, data) {
+              BlocBuilder<TvListCubit, TvListState>(builder: (context, data) {
                 final state = data.popularState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -165,8 +170,7 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, TopRatedTvPage.ROUTE_NAME),
               ),
-              BlocBuilder<TvListCubit, TvListState>(
-                  builder: (context, data) {
+              BlocBuilder<TvListCubit, TvListState>(builder: (context, data) {
                 final state = data.topRatedState;
                 if (state == RequestState.Loading) {
                   return Center(
@@ -183,8 +187,7 @@ class _HomeMoviePageState extends State<HomeMoviePage> {
                 onTap: () =>
                     Navigator.pushNamed(context, NowPlayingTvPage.ROUTE_NAME),
               ),
-              BlocBuilder<TvListCubit, TvListState>(
-                  builder: (context, data) {
+              BlocBuilder<TvListCubit, TvListState>(builder: (context, data) {
                 final state = data.nowPlayingState;
                 if (state == RequestState.Loading) {
                   return Center(
